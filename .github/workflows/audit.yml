@@ -19,22 +19,34 @@ jobs:
       - uses: actions/checkout@v4
 
       # Homebrew is preinstalled on the macos-14 runner.
-      - name: Tap self (so audit can resolve the cask)
+      - name: Tap self (so audit can resolve casks by name)
+        id: tap
         run: |
           set -euo pipefail
-          # `brew tap-new` would scaffold a new tap; we already have one. Link
-          # the checkout into Homebrew's prefix so `brew audit` can find it
-          # under its expected path.
-          TAP_DIR="$(brew --repository)/Library/Taps/${GITHUB_REPOSITORY%/*}/homebrew-${GITHUB_REPOSITORY##*/homebrew-}"
+          # Compute the canonical tap name from the repo (homebrew-<short> →
+          # owner/<short>) and link the checkout into Homebrew's prefix where
+          # brew expects taps to live.
+          OWNER="${GITHUB_REPOSITORY%/*}"
+          TAP_SHORT="${GITHUB_REPOSITORY##*/homebrew-}"
+          TAP_NAME="$OWNER/$TAP_SHORT"
+          TAP_DIR="$(brew --repository)/Library/Taps/$OWNER/homebrew-$TAP_SHORT"
           mkdir -p "$(dirname "$TAP_DIR")"
           ln -s "$GITHUB_WORKSPACE" "$TAP_DIR" 2>/dev/null || true
+          echo "tap=$TAP_NAME" >> "$GITHUB_OUTPUT"
+          echo "Tapped as $TAP_NAME at $TAP_DIR"
 
       - name: Audit casks
+        # Recent Homebrew versions disabled `brew audit <path>` — must use the
+        # fully-qualified cask name (<owner>/<tap>/<cask>). The tap symlink
+        # above makes the cask discoverable by name.
         run: |
           set -euo pipefail
+          TAP="${{ steps.tap.outputs.tap }}"
           for f in Casks/*.rb; do
             [ -e "$f" ] || continue
-            echo "::group::brew audit $f"
-            brew audit --cask --strict "$f" || exit 1
+            CASK_NAME=$(basename "$f" .rb)
+            QUALIFIED="$TAP/$CASK_NAME"
+            echo "::group::brew audit $QUALIFIED"
+            brew audit --cask --strict "$QUALIFIED" || exit 1
             echo "::endgroup::"
           done
