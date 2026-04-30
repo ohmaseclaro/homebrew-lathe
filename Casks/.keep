@@ -1,0 +1,3 @@
+This directory holds Casks/autodev.rb and Casks/autodev@latest.rb.
+Both files are written by scripts/render-cask.sh on every release; see the
+release workflow `homebrew-bump` job. Do not hand-edit them.

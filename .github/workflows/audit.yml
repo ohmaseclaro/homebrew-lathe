@@ -1,0 +1,40 @@
+name: brew audit
+
+# Runs on every PR/push to main. The release-bump PR (opened by the lathe
+# release workflow) has to pass this check before a human merges it.
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  audit:
+    runs-on: macos-14
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      # Homebrew is preinstalled on the macos-14 runner.
+      - name: Tap self (so audit can resolve the cask)
+        run: |
+          set -euo pipefail
+          # `brew tap-new` would scaffold a new tap; we already have one. Link
+          # the checkout into Homebrew's prefix so `brew audit` can find it
+          # under its expected path.
+          TAP_DIR="$(brew --repository)/Library/Taps/${GITHUB_REPOSITORY%/*}/homebrew-${GITHUB_REPOSITORY##*/homebrew-}"
+          mkdir -p "$(dirname "$TAP_DIR")"
+          ln -s "$GITHUB_WORKSPACE" "$TAP_DIR" 2>/dev/null || true
+
+      - name: Audit casks
+        run: |
+          set -euo pipefail
+          for f in Casks/*.rb; do
+            [ -e "$f" ] || continue
+            echo "::group::brew audit $f"
+            brew audit --cask --strict "$f" || exit 1
+            echo "::endgroup::"
+          done
