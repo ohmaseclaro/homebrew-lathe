@@ -1,9 +1,9 @@
 cask "lathe" do
   arch arm: "darwin-arm64", intel: "darwin-x64"
 
-  version "0.1.0-rc4"
-  sha256 arm:   "bd09c1403cabb9f9dd23ef5f9b80b636bf6cbda309f568f487640fef141cfe6a",
-         intel: "7ff35b2e90289c82a30401ab4bcd75d69256bac8193733a9e0a334ca3c8977d1"
+  version "0.1.0-rc6"
+  sha256 arm:   "183b860800301810f84a81997231fe44e8704c2a883e539c7f3cb2f148ca6fc0",
+         intel: "6bc6fddbbf091713444226fa0cf2c6ece025b50e61370dd6b1d68546ff4ef20c"
 
   url "https://github.com/ohmaseclaro/lathe-cli/releases/download/v#{version}/lathe-#{arch}"
   name "lathe"
@@ -17,7 +17,10 @@ cask "lathe" do
 
   # Brew copies the renamed file into HOMEBREW_PREFIX/bin via the binary stanza.
   # We rename lathe-darwin-arm64 / lathe-darwin-x64 to plain "lathe" so
-  # the user's PATH gets a stable command name.
+  # the user's PATH gets a stable command name. Brew automatically removes the
+  # symlink on uninstall — no explicit "uninstall delete:" stanza is needed
+  # (and including one was causing brew to escalate to sudo on some setups,
+  # breaking uninstall interactively).
   binary "lathe-#{arch}", target: "lathe"
 
   # Notarization tickets are looked up online by Gatekeeper; bare Mach-O
@@ -30,8 +33,6 @@ cask "lathe" do
                    sudo: false,
                    must_succeed: false
   end
-
-  uninstall delete: "#{HOMEBREW_PREFIX}/bin/lathe"
 
   # zap removes per-user state. Conservative defaults — we don't trash the
   # macOS Application Support dir without an explicit zap; users may still
