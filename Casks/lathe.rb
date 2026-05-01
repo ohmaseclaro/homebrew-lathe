@@ -1,9 +1,9 @@
 cask "lathe" do
   arch arm: "darwin-arm64", intel: "darwin-x64"
 
-  version "0.1.0-rc8"
-  sha256 arm:   "5555bf05436bc5cf6e8d8b136c4c7c74550134a0e95e91c6c94168924ae7aed6",
-         intel: "470ce575ec0e4802a475371ebaf62d64c54df28d98b8a9fc13762db0d7721fe8"
+  version "0.1.0-rc9"
+  sha256 arm:   "60e9aa7c9877d322d62eac5086a6a72e7fdd32f8fd5cf83d8bcf960ad1d19212",
+         intel: "b71c1528435d8fdcc04bca158cd95de179a183ed7e28026fa0a4a51348735911"
 
   url "https://github.com/ohmaseclaro/lathe-cli/releases/download/v#{version}/lathe-#{arch}"
   name "lathe"
